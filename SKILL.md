@@ -547,6 +547,56 @@ What worked on the first song done this way (132 shots, 4 minutes, about 6.5 min
   the hit frames stepped. Three rounds were needed, and round 2 caught a regression that the fix for round 1 had
   introduced (the lead performer blacked out). Re-run QA after every fix round.
 
+**The tools, in order** (all GPU; one `look.json` per song holds every camera-, song- and people-specific number, see
+`examples/look.example.json`):
+1. `track_pose_full.py`: every-frame pose + ByteTrack per clip, in source px (rotation for sideways phone clips,
+   a region for half a wide camera). `seg_people.py`: person masks for the cameras that get audience silhouettes.
+2. `head_track.py`: the lead's head per frame, from a seed picked on a sheet, or a rule where following swaps
+   people. Verify on a sheet; identity swaps are the classic failure.
+3. `match_cameras.py`: floors, gains, contrast and saturation against the main camera, on the lead's upper body at
+   the same moments. A starting point; see "grade to the target" below.
+4. `ref_grain_shots.py` (grain per shot in the reference) and `grain_out.py` (grain in our render, same method).
+5. `ref_look.py` (the look recipe) + `ref_look_render.py look.json [--lyrics] [--t0 --t1]` (the renderer).
+6. `regress_cut.py OLD NEW PLAN`: shot-by-shot no-regression check against the cut the user approved.
+7. `face_moments.py`: smiling / head-up / moving moments of a band member on a static camera.
+
+**What the feedback round on an approved cut taught** (the user loved the video; the goal was a few changes, not a redo):
+- **Scope first, then build.** Restate the change list in the user's words and confirm it ("only this camera",
+  "extend this member's moment"). A note about one camera is not a licence to retune all of them.
+- **Grade to the target, not with the same numbers.** One camera's dark crowd shots were pushed x1.9 by the shared
+  per-shot exposure and its stage lights went to cream blobs: meter that camera on its HIGHLIGHTS (`meter:
+  highlights`, the brightest 3 % may reach ~0.80 after the section's EV). Another camera under hard magenta light
+  went washed and yellow-brown because the full palette fought the source: lower the palette strength for that
+  camera only (`palette: {k, pull, sat, crush}` multipliers) and drop a contrast gamma that flattened it. Show the
+  user the untouched source frame next to the options: sometimes "the source is already bad", and that decides it.
+- **Option sheets, not guesses.** For a colour complaint, render the same frame 4-6 ways with `REF_LOOK_OVR`
+  (camera numbers, palette strength) plus the source, label them, and let the user pick. The first round varied the
+  wrong knobs (camera gains) and all six looked alike; vary what actually makes the cast (the palette).
+- **Grain: measure before setting it.** Render with `REF_LOOK_GRAIN=0` and measure: after the grade every camera's own
+  noise was ~0.5 (8-bit sigma), so a noisy source was NOT the problem; the added crowd-shot grain was (8.1 vs 2.2 on
+  close shots). A low-resolution soft source reads grainier under the same grain: scale it per camera (`grain_scale`).
+  A compressed reference capture measures far lower than any render; use its ratios between shot types, not its
+  absolute level.
+- **The tape edge line** (`edge_line`, on by default): an analog capture shows a hot red-magenta line down the LEFT
+  edge (each scan line starts right after sync and the colour burst; the electronics and the low-bandwidth tape chroma
+  ring there). Measure it on single frames, not an all-frame average (the line moves, so the average smears it into a
+  soft glow). A uniform band reads as fake: drive it per scan line from what each line carries at its start, with
+  streaks over 2-4 lines.
+- **Band members in a lead singer's song.** Cut to them only where the lead is not having a key moment (instrumental
+  gaps, a slow push where he barely sings), keep the cuts on the beat grid, and replace an existing insert rather than
+  re-cutting a stretch. Guidelines the user gave: a band member is a bandmate, not a love interest, so never on a line
+  sung to the beloved (check the lyric under every insert); brief, like the crowd cutaways (~0.6 s); smiling or moving,
+  not staring at the instrument; don't obsess over getting someone in. Find candidates with `face_moments.py`, then a
+  numbered frame sheet; the user rejects frames a smile score misses. Extend a guitarist's signature moment from a
+  second camera on his hands instead of cutting away to a flash: the reference itself uses guitar inserts of 0.3-0.8 s.
+- **Check a spotlight before an insert lands.** A drummer's face can white out when a spot hits it mid-shot: end the
+  insert on the beat before, and meter it on highlights.
+- **Verify every review video's clock.** A side-by-side watch video built with `-itsoffset` and `setpts=PTS-STARTPTS`
+  showed song time minus 1.12 s; the user's picks from it were all 1.12 s early. Correlate a frame against the source
+  before using times read off any derived video.
+- **Keep the approved cut and diff against it** (`regress_cut.py`) before showing a new one; every flag must be a
+  planned change (a re-timed shot, a planned camera).
+
 ### Edit pacing: measure it, then add soft rules (`scripts/edit_stats.py`)
 
 Hard rules and metadata define what is possible at each moment: who has footage, phrases, how far a clip can zoom,

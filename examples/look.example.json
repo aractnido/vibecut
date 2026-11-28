@@ -1,0 +1,311 @@
+{
+ "_comment": "Example look.json for ref_look_render.py. Numbers are from a real song (6 cameras); measure your own: match_cameras.py for floors/gains, ref_grain_shots.py + grain_out.py for grain, the colorist for sections.",
+ "song": "NN",
+ "plan": "plans/NN-plan.json",
+ "audio": "audio/NN-Song.flac",
+ "out": "review/NN-Song.mp4",
+ "out_lyrics": "review_lyrics/NN-Song.mp4",
+ "fps": 30,
+ "new_fps": 16,
+ "picture": [
+  1920,
+  1440
+ ],
+ "frame": [
+  2560,
+  1440
+ ],
+ "cq": 24,
+ "seed": 15,
+ "palette_role": "gold",
+ "lead_framing_prefix": "LEAD",
+ "edge_line": true,
+ "title": {
+  "text": "Song (Year)",
+  "hold": 4.0,
+  "fade": 0.5
+ },
+ "fonts": {
+  "italic": "C:\\Windows\\Fonts\\georgiai.ttf",
+  "bold_italic": "C:\\Windows\\Fonts\\georgiaz.ttf"
+ },
+ "fade_in_s": 2.62,
+ "fade_out": [
+  236.03,
+  239.1
+ ],
+ "sections_at": [
+  [
+   0.0,
+   "intro"
+  ],
+  [
+   22.8,
+   "verse"
+  ],
+  [
+   62.2,
+   "chorus"
+  ],
+  [
+   84.96,
+   "verse"
+  ],
+  [
+   126.81,
+   "chorus"
+  ],
+  [
+   149.85,
+   "bridge"
+  ],
+  [
+   159.5,
+   "peak"
+  ],
+  [
+   163.5,
+   "bridge"
+  ],
+  [
+   168.05,
+   "loud_outro"
+  ],
+  [
+   186.66,
+   "outro"
+  ],
+  [
+   199.6,
+   "final"
+  ],
+  [
+   228.18,
+   "ending"
+  ]
+ ],
+ "grain": {
+  "default": 0.016,
+  "by_subject": {
+   "WIDE_FROM_CROWD": 0.055,
+   "CROWD": 0.055
+  },
+  "flash_scale": 0.4
+ },
+ "lyrics": {
+  "picks": "metadata/lyricist/NN.json",
+  "aligned": "metadata/lyrics/NN.json",
+  "fix": "metadata/lyrics_fix/NN.json"
+ },
+ "cameras": {
+  "MainCam": {
+   "path": "footage/MainCam/NN-Song.mp4",
+   "offset": 1.106,
+   "look": "main",
+   "tripod": true,
+   "head_track": "tracks/head/MainCam/NN-Song.json",
+   "seg": "tracks/seg/MainCam/NN-Song.npz",
+   "performer": {
+    "y1_max": 0.93,
+    "y0_max": 0.47,
+    "h_min": 0.22
+   },
+   "join_y": 0.8
+  },
+  "ActionCamA": {
+   "path": "footage/ActionCamA/NN-Song.mp4",
+   "offset": 0.0,
+   "look": "action_a",
+   "tripod": true,
+   "head_track": "tracks/head/ActionCamA/NN-Song.json",
+   "shadow_chroma": 0.3,
+   "palette": {
+    "k": 0.6,
+    "pull": 0.7,
+    "sat": 0.85,
+    "crush": 2.0
+   }
+  },
+  "ActionCamB": {
+   "path": "footage/ActionCamB/NN-Song.mp4",
+   "offset": 1.12,
+   "look": "action_b",
+   "tripod": true,
+   "head_track": "tracks/head/ActionCamB/NN-Song.json",
+   "meter": "highlights",
+   "grain_scale": 0.6
+  },
+  "PhoneA": {
+   "path": "footage/PhoneA/NN-Song.mp4",
+   "offset": 48.942,
+   "look": "phone",
+   "head_track": "tracks/head/PhoneA/NN-Song.json",
+   "chroma_blur": 8.0,
+   "shadow_chroma": 0.3
+  },
+  "PhoneB": {
+   "path": "footage/PhoneB/NN-Song.mp4",
+   "offset": 1.656,
+   "look": "phone",
+   "rotation": -90,
+   "seg": "tracks/seg/PhoneB/NN-Song.npz",
+   "performer": {
+    "y0_max": 0.53,
+    "y1_max": 0.75
+   },
+   "join_y": 0.7,
+   "silhouette_k": 0.95,
+   "chroma_blur": 8.0,
+   "shadow_chroma": 0.3
+  },
+  "CrowdCam": {
+   "path": "footage/CrowdCam/NN-Song.mp4",
+   "offset": 0.0,
+   "look": "crowd",
+   "tripod": true,
+   "ev_offset": 0.3
+  }
+ },
+ "look": {
+  "cameras": {
+   "main": [
+    0.0187,
+    2.3,
+    [
+     1,
+     1,
+     1
+    ],
+    0.35,
+    1.0
+   ],
+   "action_a": [
+    0.0657,
+    2.0,
+    [
+     0.7,
+     1.0,
+     1.2
+    ],
+    0.3,
+    1.0
+   ],
+   "action_b": [
+    0.1436,
+    1.0,
+    [
+     0.997,
+     1.531,
+     1.65
+    ],
+    0.3,
+    0.55
+   ],
+   "phone": [
+    0.016,
+    1.6,
+    [
+     1.11,
+     1.58,
+     1.56
+    ],
+    0.3,
+    0.88
+   ],
+   "crowd": [
+    0.0657,
+    2.5,
+    [
+     0.8,
+     1.058,
+     0.98
+    ],
+    0.3,
+    0.7
+   ]
+  },
+  "gamma": {
+   "action_b": 0.8,
+   "crowd": 0.78
+  },
+  "knee": {
+   "action_a": 0.8,
+   "crowd": 0.8
+  },
+  "sections": {
+   "intro": {
+    "ev": 0.0,
+    "crush": 0.025,
+    "pull": 0.8,
+    "k": 0.35,
+    "sat": 0.8,
+    "delta": 30
+   },
+   "verse": {
+    "ev": 0.3,
+    "crush": 0.03,
+    "pull": 1.0,
+    "k": 0.4,
+    "sat": 0.85,
+    "delta": 30
+   },
+   "chorus": {
+    "ev": 0.5,
+    "crush": 0.02,
+    "pull": 1.0,
+    "k": 0.55,
+    "sat": 1.0,
+    "delta": 40
+   },
+   "bridge": {
+    "ev": 0.6,
+    "crush": 0.02,
+    "pull": 1.0,
+    "k": 0.7,
+    "sat": 1.15,
+    "delta": 20
+   },
+   "peak": {
+    "ev": 0.7,
+    "crush": 0.02,
+    "pull": 1.0,
+    "k": 0.75,
+    "sat": 1.15,
+    "delta": 15
+   },
+   "loud_outro": {
+    "ev": 0.7,
+    "crush": 0.02,
+    "pull": 1.0,
+    "k": 0.65,
+    "sat": 1.1,
+    "delta": 25
+   },
+   "outro": {
+    "ev": 0.3,
+    "crush": 0.03,
+    "pull": 1.0,
+    "k": 0.45,
+    "sat": 0.85,
+    "delta": 30
+   },
+   "final": {
+    "ev": 0.3,
+    "crush": 0.03,
+    "pull": 1.0,
+    "k": 0.4,
+    "sat": 0.6,
+    "delta": 30
+   },
+   "ending": {
+    "ev": 0.1,
+    "crush": 0.04,
+    "pull": 1.0,
+    "k": 1.0,
+    "sat": 0.45,
+    "delta": 0,
+    "taupe": true
+   }
+  }
+ }
+}
