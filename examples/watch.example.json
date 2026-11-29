@@ -1,0 +1,21 @@
+{
+ "_comment": "Config for watch_video.py: one region from up to 3 cameras side by side with the song clock (verified).",
+ "start": 0,
+ "end": 240,
+ "audio": "audio/NN-Song.flac",
+ "out": "review/NN-member-watch.mp4",
+ "cameras": [
+  {
+   "name": "MainCam",
+   "path": "footage/MainCam/NN-Song.mp4",
+   "offset": 1.1,
+   "crop": "1114:836:0:678"
+  },
+  {
+   "name": "ActionCamB",
+   "path": "footage/ActionCamB/NN-Song.mp4",
+   "offset": 1.1,
+   "crop": "340:255:80:470"
+  }
+ ]
+}

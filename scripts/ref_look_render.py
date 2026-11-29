@@ -13,6 +13,10 @@ smoothed head track; a little handheld drift on tripod cameras) -> per-shot blac
 one colour-cast rule -> flash / white-out / haze as film overexposure -> tape edge line -> fades -> title -> lyrics as
 burned-in film subtitles -> grain per shot type -> old-video cadence (~16 new frames/s, held frames) -> 4:3 picture
 pillarboxed -> NVENC (AV1).
+Calibration (see SKILL.md "calibration by layers"): look.json "match" = per-stage-light source match of each camera to the
+reference camera (calib_per_light.py output + light_states.py output; cameras.<cam>.match = its calibration key), then ONE
+look for all ("look_mult" on crush/pull/k/sat, "lift" = milky black); cameras.<cam>.mag_tame = {lights, amount} for light
+only that camera sees; "purple_tamer": true = per-frame purple-violet tamer; "cast_rule": "classic" | "green".
 Test switches: REF_LOOK_GRAIN=0 renders without the added grain (to measure each camera's own noise with grain_out.py);
 REF_LOOK_OVR='{"look": {...}, "cameras": {"Cam": {...}}}' patches look.json for one run (colour option sheets).
 Usage: python ref_look_render.py look.json [--t0 S --t1 S] [--out file.mp4] [--lyrics] [--plain] [--smooth] [--plan p.json]"""
@@ -26,6 +30,7 @@ dev = "cuda"
 ROOT = os.environ.get("VIBECUT_SHOW_ROOT", os.getcwd())
 P = lambda p: p if (p is None or os.path.isabs(p)) else os.path.join(ROOT, p)
 CFG, CAMS = {}, {}
+CALIB, LIGHT = {}, {}
 FPS, NEW_FPS, PW, PH, OW, OH = 30, 16, 1920, 1440, 2560, 1440
 
 
@@ -47,6 +52,25 @@ def load_config(path):
     LK.configure(CFG.get("look", {}))
     for name, c in CFG["cameras"].items():
         CAMS[name] = dict(c, path=P(c["path"]), head_track=P(c.get("head_track")), seg=P(c.get("seg")))
+    M = CFG.get("match")
+    if M:
+        CALIB.update(json.load(open(P(M["calib"]), encoding="utf-8")))
+        LIGHT.update({s_["t"]: s_["dominant"] for s_ in json.load(open(P(M["light_states"]), encoding="utf-8"))["per_second"]})
+        ref = M.get("reference_look", "main")
+        for name, c in CAMS.items():                 # after the match a camera normalizes like the reference, keeps own softness
+            if c.get("match"):
+                lc = c["look"]; k = LK.CAM[lc]; LK.CAM["m_" + lc] = (LK.CAM[ref][0], k[1], (1.0, 1.0, 1.0), k[3], 1.0)
+                if lc in LK.KNEE: LK.KNEE["m_" + lc] = LK.KNEE[lc]
+
+
+def match_light(x, key, light):
+    """Per-light source match to the reference camera: black floor, linear gains, contrast gamma, saturation factor."""
+    p = (CALIB[light] if light in CALIB and key in CALIB[light] else CALIB["all"])[key]
+    y = ((x - p["floor"]) / (1 - p["floor"])).clamp(0, 1)
+    l = torch.where(y <= 0.04045, y / 12.92, ((y + 0.055) / 1.055) ** 2.4) * torch.tensor(p["gains"], device=dev).view(3, 1, 1)
+    l = (0.08 ** (1 - p["gamma"])) * l.clamp(min=0) ** p["gamma"]
+    y = torch.where(l <= 0.0031308, l * 12.92, 1.055 * l.clamp(min=0) ** (1 / 2.4) - 0.055).clamp(0, 1)
+    Y = LK.luma(y); return (Y + (y - Y) * CALIB["sat"][key]).clamp(0, 1)
 
 
 def probe(p):
@@ -375,6 +399,16 @@ def main():
                 sec["ev"] += float(cc["ev_offset"])
             for _k, _m in (cc.get("palette") or {}).items():       # per-camera palette strength (k, pull, sat, crush)
                 sec[_k] = sec[_k] * _m
+            gcam, mkey, light = lcam, None, LIGHT.get(int(s["start"]), "all")
+            for _k, _m in (CFG.get("look_mult") or {}).items():    # ONE look for every camera after the match
+                sec[_k] = sec[_k] * _m
+            if CFG.get("lift"):
+                sec["lift"] = float(CFG["lift"])
+            if CALIB and cc.get("match"):
+                mkey, gcam = cc["match"], "m_" + lcam
+            mt = cc.get("mag_tame")
+            if mt and light in mt.get("lights", []):
+                sec["mag_tame"] = float(mt.get("amount", 0.5))
             pal = LK.palette(CFG.get("palette_role", "gold"), sec)
             if "black" in sp:
                 blk = torch.zeros((OH * 3 // 2, OW), dtype=torch.uint8, device=dev); blk[:OH] = 16; blk[OH:] = 128
@@ -394,6 +428,7 @@ def main():
             k = -1
             last_out = None
             shot_fix = None
+            pk_s = None
             for k, nv in enumerate(rd):
                 f = fa + k; t = f / FPS
                 held = k != math.ceil(math.floor(k * NEW_FPS / FPS) * FPS / NEW_FPS)
@@ -420,11 +455,13 @@ def main():
                 h = w * PH / PW
                 x0 = min(max(cx - w / 2, 0), SW - w); y0 = min(max(cy - h / 2, 0), SH - h)
                 x = crop(img, x0, y0, w, h)
+                if mkey and not a.plain:
+                    x = match_light(x, mkey, light)                  # this camera matched to the reference for this light
                 if not a.plain and shot_fix is None:
                     # per-shot black level and exposure from the shot's first frame (constant for the shot: no pumping);
                     # a phone's auto-exposure moves during a song, so matching camera by camera is not enough
                     Ys = LK.luma(x)[0].flatten()[::7]
-                    cf = LK.CAM[lcam][0]
+                    cf = LK.CAM[gcam][0]
                     fl_s = float(min(max(torch.quantile(Ys, 0.005) - 0.004, cf * 0.5), cf + 0.12))
                     lit = ((Ys - fl_s) / (1 - fl_s)).clamp(0, 1); lit = lit[lit > 0.10]
                     med = float(lit.median()) if lit.numel() > 2000 else 0.30
@@ -451,15 +488,24 @@ def main():
                         k_s = 0.95 if "silhouette" in sp else float(cc.get("silhouette_k", 0.80))
                         v = v * (1 - k_s * core) * (1 - 0.30 * halo)
                     x = x * v
-                    x = LK.grade(x, lcam, pal, sec)
+                    sec_f = sec
+                    if CFG.get("purple_tamer"):                       # follows the purple within the shot, measured on a small copy
+                        xs_ = F.interpolate(x[None], size=(240, 320), mode="area")[0]
+                        ps = LK.purple_share(LK.grade(xs_, gcam, pal, dict(sec, purple_k=0)))
+                        pk_s = ps if pk_s is None else 0.7 * pk_s + 0.3 * ps            # ~0.2 s smoothing: no flicker
+                        sec_f = dict(sec, purple_k=min(max((pk_s - 0.15) / 0.40, 0.0), 1.0))
+                    x = LK.grade(x, gcam, pal, sec_f)
                     # analog colour: chroma is soft (no hard-edged hue patches) and fades in the highlights
                     Y = LK.luma(x); Cc = LK.gblur(x - Y, float(cc.get("chroma_blur", 5.0)))
                     Cc = Cc * LK.ss(0.06, float(cc.get("shadow_chroma", 0.18)), Y)   # no colour in the deep shadows (lifted noise)
                     x = (Y + Cc * (1 - 0.6 * LK.ss(0.62, 0.92, Y))).clamp(0, 1)
                     # one cast rule for every camera: green/yellow-green goes almost neutral; blue-violet only in the darker half
                     hh_, _, _ = LK.rgb2hsv(x)
-                    Yg = LK.luma(x)[0]
-                    kk = 1 - 0.85 * torch.maximum(LK.band(hh_, 80, 200, 25), LK.band(hh_, 200, 290, 20) * (1 - LK.ss(0.30, 0.45, Yg)))
+                    if CFG.get("cast_rule", "classic") == "green":    # with blue stage light kept, only tame greens
+                        kk = 1 - float(CFG.get("green_tamer", 0.40)) * LK.band(hh_, 80, 160, 20)
+                    else:                                             # classic: for a look that pulls everything warm
+                        Yg = LK.luma(x)[0]
+                        kk = 1 - 0.85 * torch.maximum(LK.band(hh_, 80, 200, 25), LK.band(hh_, 200, 290, 20) * (1 - LK.ss(0.30, 0.45, Yg)))
                     Y = LK.luma(x); x = (Y + (x - Y) * kk[None]).clamp(0, 1)
                     fl = flash.get(f, 0.0)
                     if "whiteout" in sp:

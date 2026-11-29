@@ -597,6 +597,54 @@ What worked on the first song done this way (132 shots, 4 minutes, about 6.5 min
 - **Keep the approved cut and diff against it** (`regress_cut.py`) before showing a new one; every flag must be a
   planned change (a re-timed shot, a planned camera).
 
+### Calibration by layers (when the look "went too far" or the cameras don't feel like one set)
+What happened on the first song: a published cut looked washed, then (after a per-camera patch) one camera went magenta;
+it was unpublished and the look was rebuilt in layers, with the user and an outside reviewer (another LLM, the user as
+the intermediary) judging sheets, then republished. The user's rule: the main camera's own image is beautiful; the look
+must add the analog feel without destroying it. Steps, each judged before the next:
+0. **How the cameras see the light.** `light_states.py` measures the stage light's colour every second on the reference
+   camera (upper frame, saturated lit pixels -> red / orange / yellow / green / cyan / blue / violet / magenta). Then
+   `calib_sheets.py --layer 0`: one moment per light (the purest second where every camera runs) + the user's problem
+   moments, all cameras untouched side by side. It shows things no single-camera fix sees: a side camera catches
+   back/side spots the front cameras don't (its "magenta" was light in its view, not its colour science); one camera
+   is darkest/coolest; a phone lifts shadows (HDR).
+1. **The look ladder** (`look_ladder.py look.json --cameras ... --moments ...`): the current look built up one step at
+   a time from the source, with the song's exact parameters; the user says where it stops looking good. Here steps 1-4
+   (normalize, diffusion, exposure, tone) were fine; step 5 (hue remap: blue -> rose) made blotchy rose/cyan islands and
+   step 6 (split tone) washed everything gold. Measure the reference too (`ref_luma_compare.py`): its warm palette came
+   from warm stage light (97 % of coloured pixels warm, 0 % blue) and its blacks were LIFTED (~0.067), not crushed;
+   forcing 70 % blue stage light into gold is what broke the image.
+2. **Option rounds.** Render candidate replacements for the breaking steps as extra rows (`--variant name='{...}'`),
+   carry each through the remaining steps (the final rows are what matters), write NOTES.txt (every row, every
+   parameter, observations, numbered questions) and put it on the clipboard for the user to pass to the reviewer.
+   Package each round in its own folder with the context files (layer 0 sheet, reference stats) so it stands alone.
+   Take the reviewer "with a grain of salt": sheets are full uncropped scenes, the real video has crops, crowd
+   silhouettes and quick cuts; weigh each point against what a shot shows. What won: hue pull x0.18 (gentle; blue stays
+   blue-ish), split tone x0.35, saturation x0.9, black crush x0.3 with a 0.065 lift (milky, not grey), the blue/violet
+   cast rule removed (it existed only for the gold look and stripped the stage light), greens -40 % instead of killed.
+3. **Per-light camera match to the reference** (`calib_per_light.py`): floor, linear gains, contrast gamma per light
+   class on the lead's upper body at the same moments, then a saturation factor after the match. Replace every old
+   per-camera workaround with it (`look.json` "match"); the reference camera stays untouched. A camera's leftover
+   difference is often light only it sees: tame that hue for that camera under the lights where it happens (`mag_tame`).
+4. **Real stretches before a full render**: render ~9 stretches covering every camera and light with the real plan
+   (crops, silhouettes, cadence) next to the old cut; keep the old look behind a switch and verify the switch reproduces
+   the old cut exactly on the same stretch (partial renders differ from the full one: drift seeds, cadence phase and
+   per-shot exposure depend on where a render starts, so compare partial with partial).
+5. **Watch the full render for colour the sheets missed.** Here a phone shot became a violet wall: the source said the
+   light was magenta for 1 s and then deep BLUE (`frame_sheets.py` on the source + the same moment on every camera), so
+   the purple was made by the pipeline (the gentle pull turned blue toward violet, the warm tint and a red gain pushed
+   further). Fix: a purple tamer driven by the purple share of each frame of the shot itself (not the reference camera's
+   light, which was blue there), smoothed over ~0.2 s: purple-violet rotates toward blue and loses saturation in
+   proportion (15 deg / 38 %; 25 deg / 60 % went grey). The user's idea was variable tuning on the reference camera's
+   purple index; measuring the shot's own picture catches pipeline-made purple too.
+6. **Tentative cuts.** When the user changes the edit late ("put the drummer there", "you -> drummer -> guitarist, the
+   guitarist when the riff comes back"), find the cut points in the stems (`vocal_gaps.py`, `stem_scan.py`), insert on
+   the beat grid in a NEW plan (`plan_insert.py`), render a short preview with sound first, then the full video under a
+   new name so the user can compare it with the current one; publish only what they name.
+Tools for the review loop: `frame_sheets.py` (16 numbered frames of a shot, EVERY new frame of a slot as the viewer
+sees it, or before/insert/after), `watch_video.py` (a band member cropped from several cameras with a verified song
+clock: the user picks moments from it), `edge_line_measure.py` (measure a reference's tape edge line on single frames).
+
 ### Edit pacing: measure it, then add soft rules (`scripts/edit_stats.py`)
 
 Hard rules and metadata define what is possible at each moment: who has footage, phrases, how far a clip can zoom,

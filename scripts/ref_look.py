@@ -82,6 +82,13 @@ def band(h, a, b, f=20):
 
 
 def grade(x, cam, pal, sec):
+    return grade_steps(x, cam, pal, sec, keep=False)[-1][1]
+
+
+def grade_steps(x, cam, pal, sec, keep=True):
+    """The same grade, recording the picture after each step (look_ladder.py): [(step name, image), ...]."""
+    out = []
+    snap = (lambda name, img: out.append((name, img))) if keep else (lambda name, img: None)
     floor, soft, gains, kh, presat = CAM[cam]
     floor = sec.get("floor", floor)                               # per-shot black level when the renderer measured one
     x = ((x - floor) / (1 - floor)).clamp(0, 1)
@@ -92,17 +99,21 @@ def grade(x, cam, pal, sec):
     x = torch.where(lin <= 0.0031308, lin * 12.92, 1.055 * lin.clamp(min=0) ** (1 / 2.4) - 0.055).clamp(0, 1)
     if presat != 1.0:
         Y0 = luma(x); x = (Y0 + (x - Y0) * presat).clamp(0, 1)
+    snap("1 normalize (floor, gains, gamma, presat)", x)
     # 1 softness + negative mid detail
     x = torch.lerp(x, gblur(x, soft), 0.85)
     Y = luma(x); x = (x - 0.25 * (Y - gblur(Y, 12)) * 4 * Y * (1 - Y)).clamp(0, 1)
+    snap("2 diffusion + mid detail", x)
     # exposure (section)
     x = (x * 2 ** sec['ev']).clamp(0, 1)
+    snap("3 section exposure", x)
     # 2 tone
     Y = luma(x); xx = ((Y - sec['crush']) / (1 - sec['crush'])).clamp(0, 1)
     toe = xx ** 1.15; yy = torch.lerp(toe, xx, ss(0.5, 0.6, xx))
     kn = KNEE.get(cam, 0.85)
     yy = torch.where(yy > kn, kn + (1 - kn) * torch.tanh((yy - kn) / (1 - kn)), yy)
     x = (x * (yy / Y.clamp(min=1e-4))).clamp(0, 1)
+    snap("4 tone curve", x)
     # skin key
     h, s, v = rgb2hsv(x); Y = luma(x)[0]
     skin = band(h, 5, 45, 10) * ss(0.08, 0.12, s) * (1 - ss(0.65, 0.75, s)) * ss(0.12, 0.18, Y)
@@ -115,17 +126,31 @@ def grade(x, cam, pal, sec):
     d = dd[idx - 1] + (dd[idx] - dd[idx - 1]) * fr; cm = cmul[idx - 1] + (cmul[idx] - cmul[idx - 1]) * fr
     h = h + d * wl; s = s * (1 + (cm - 1) * wl)
     x = hsv2rgb(h, s.clamp(0, 1), v)
+    snap("5 hue remap", x)
+    # 3b light only one camera sees (e.g. a side camera's magenta spots under blue light): desaturate that hue
+    if sec.get("mag_tame"):
+        h2, _, _ = rgb2hsv(x); Y = luma(x); x = (Y + (x - Y) * (1 - sec["mag_tame"] * band(h2, 290, 345, 15))[None]).clamp(0, 1)
+    # 3c purple tamer: k = how dominant purple-violet is in THIS frame (the renderer measures and smooths it); purple-violet
+    # hues (255-330 deg) rotate toward blue and lose saturation, scaled by k (15 deg / 38 %; 25 deg / 60 % went grey)
+    if sec.get("purple_k"):
+        h3, s3, v3 = rgb2hsv(x); m3 = band(h3, 255, 330, 20) * sec["purple_k"]
+        x = hsv2rgb(h3 - sec.get("purple_deg", 15.0) * m3, (s3 * (1 - sec.get("purple_sat", 0.38) * m3)).clamp(0, 1), v3)
+    snap("5b camera spots + purple tamer", x)
     # 4 split tone (luminance-preserving)
     Y = luma(x); wh = ss(0.25, 0.55, Y)
     t = tint(pal['lo_h'], pal['lo_s']) * (1 - wh) + tint(pal['hi_h'], pal['hi_s']) * wh
     k = sec['k'] * prot[None] if prot.dim() == 2 else sec['k'] * prot
     x = torch.lerp(x, (Y * t).clamp(0, 1), k)
     Y = luma(x); x = (Y + (x - Y) * sec['sat']).clamp(0, 1)
+    if sec.get("lift"):                                           # milky transfer black (a capture's floor, e.g. 0.065)
+        x = sec["lift"] + (1 - sec["lift"]) * x
+    snap("6 split tone + saturation + lift", x)
     # 5 halation
     Y = luma(x); hi = ((Y - 0.8) / 0.2).clamp(0, 1) * x
     glow = 0.6 * gblur(hi, 10) + 0.4 * gblur(hi, 28)
     x = (x + kh * glow * torch.tensor([1.0, 0.70, 0.35], device=dev).view(3, 1, 1)).clamp(0, 1)
-    return x
+    snap("7 halation", x)
+    return out if keep else [("final", x)]
 
 
 def grain(x, seed, amt=0.024):
@@ -166,3 +191,10 @@ def palette(role, sec):
             p.update(lo_h=27.0, lo_s=0.23, hi_h=27.0, hi_s=0.23)
         _PAL[key] = p
     return _PAL[key]
+
+
+def purple_share(x):
+    """Share of the coloured, lit pixels whose hue is purple-violet (255-330 deg)."""
+    h, s, v = rgb2hsv(x); m = (s > 0.25) & (v > 0.15)
+    n = int(m.sum())
+    return float(((h >= 255) & (h <= 330) & m).sum()) / n if n > 2000 else 0.0

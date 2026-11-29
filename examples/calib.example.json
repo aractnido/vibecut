@@ -1,0 +1,33 @@
+{
+ "_comment": "Config for calib_per_light.py and calib_sheets.py: cameras matched to the reference camera per stage light, on the lead's upper body.",
+ "reference": "MainCam",
+ "times": [
+  52,
+  236
+ ],
+ "step": 1.0,
+ "light_states": "metadata/lights/NN.json",
+ "out": "metadata/cameras/calib_NN.json",
+ "cameras": {
+  "MainCam": {
+   "path": "footage/MainCam/NN-Song.mp4",
+   "offset": 0.0,
+   "head_track": "tracks/head/MainCam/NN-Song.json"
+  },
+  "ActionCamA": {
+   "path": "footage/ActionCamA/NN-Song.mp4",
+   "offset": 0.0,
+   "head_track": "tracks/head/ActionCamA/NN-Song.json"
+  },
+  "ActionCamB": {
+   "path": "footage/ActionCamB/NN-Song.mp4",
+   "offset": 0.0,
+   "head_track": "tracks/head/ActionCamB/NN-Song.json"
+  },
+  "PhoneA": {
+   "path": "footage/PhoneA/NN-Song.mp4",
+   "offset": 0.0,
+   "head_track": "tracks/head/PhoneA/NN-Song.json"
+  }
+ }
+}

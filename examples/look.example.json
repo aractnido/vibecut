@@ -1,5 +1,5 @@
 {
- "_comment": "Example look.json for ref_look_render.py. Numbers are from a real song (6 cameras); measure your own: match_cameras.py for floors/gains, ref_grain_shots.py + grain_out.py for grain, the colorist for sections.",
+ "_comment": "Example look.json for ref_look_render.py. Numbers are from a real song (6 cameras); measure your own: match_cameras.py for floors/gains, ref_grain_shots.py + grain_out.py for grain, the colorist for sections. Calibration (SKILL 'calibration by layers'): 'match' = per-stage-light source match to the reference camera (calib_per_light.py + light_states.py), cameras.<cam>.match = its calibration key; then one look for all: look_mult, lift (milky black), purple_tamer, cast_rule 'green' (keep the stage light, tame greens only).",
  "song": "NN",
  "plan": "plans/NN-plan.json",
  "audio": "audio/NN-Song.flac",
@@ -119,11 +119,14 @@
    "tripod": true,
    "head_track": "tracks/head/ActionCamA/NN-Song.json",
    "shadow_chroma": 0.3,
-   "palette": {
-    "k": 0.6,
-    "pull": 0.7,
-    "sat": 0.85,
-    "crush": 2.0
+   "match": "ActionCamA",
+   "mag_tame": {
+    "lights": [
+     "blue",
+     "violet",
+     "cyan"
+    ],
+    "amount": 0.5
    }
   },
   "ActionCamB": {
@@ -133,7 +136,8 @@
    "tripod": true,
    "head_track": "tracks/head/ActionCamB/NN-Song.json",
    "meter": "highlights",
-   "grain_scale": 0.6
+   "grain_scale": 0.6,
+   "match": "ActionCamB"
   },
   "PhoneA": {
    "path": "footage/PhoneA/NN-Song.mp4",
@@ -141,7 +145,8 @@
    "look": "phone",
    "head_track": "tracks/head/PhoneA/NN-Song.json",
    "chroma_blur": 8.0,
-   "shadow_chroma": 0.3
+   "shadow_chroma": 0.3,
+   "match": "PhoneA"
   },
   "PhoneB": {
    "path": "footage/PhoneB/NN-Song.mp4",
@@ -156,14 +161,24 @@
    "join_y": 0.7,
    "silhouette_k": 0.95,
    "chroma_blur": 8.0,
-   "shadow_chroma": 0.3
+   "shadow_chroma": 0.3,
+   "match": "PhoneA"
   },
   "CrowdCam": {
    "path": "footage/CrowdCam/NN-Song.mp4",
    "offset": 0.0,
    "look": "crowd",
    "tripod": true,
-   "ev_offset": 0.3
+   "ev_offset": 0.3,
+   "match": "ActionCamA",
+   "mag_tame": {
+    "lights": [
+     "blue",
+     "violet",
+     "cyan"
+    ],
+    "amount": 0.5
+   }
   }
  },
  "look": {
@@ -307,5 +322,20 @@
     "taupe": true
    }
   }
- }
+ },
+ "match": {
+  "calib": "metadata/cameras/calib_NN.json",
+  "light_states": "metadata/lights/NN.json",
+  "reference_look": "main"
+ },
+ "look_mult": {
+  "crush": 0.3,
+  "pull": 0.18,
+  "k": 0.35,
+  "sat": 0.9
+ },
+ "lift": 0.065,
+ "purple_tamer": true,
+ "cast_rule": "green",
+ "green_tamer": 0.4
 }
