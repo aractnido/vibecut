@@ -41,6 +41,7 @@ brief is kept as the example of what happens when notes on two songs are hardene
 | `lyrics_player.py` | Review player: the video plus the current lyric line in a text box; a key taps a line start | works |
 | `gopro1_correct.py`, `gopro1_map.py`, `gopro1_convert_plans.py` | Re-correct one camera from its originals on the GPU, and convert every shot plan's coordinates from the old correction to the new one (0.27 px median error) | works |
 | `render_song.py` | The show's renderer with per-song keys: `sway`, `title_style`, `tail_without_vocals_from`, `fade_out` | works; differs from `scripts/render_song.py`, not merged |
+| `obstruction_rects.py` | A fixed camera with a tripod (or anything) in its view: the obstruction's traced edge per height, a check of every plan's framings against it, and 16:9 framings fitted tight against it (see SKILL.md) | approved on one show |
 | `night_queue.py` | One queue for all heavy GPU work, delivering with a SHA-1 check | works |
 
 ## Lyric timing for a live performance: `anchor_align.py`
