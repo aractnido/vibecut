@@ -20,6 +20,8 @@ Controls:
   blacks         -- black-point control (-1 to 1): negative crushes the darkest tones toward
                     pure black (more contrast/punch), positive lifts the black point (flatter,
                     hazier blacks) -- same direction convention as Lightroom's Blacks slider
+  mouse wheel    -- zoom the preview (1x to 8x) around the pointer; drag with the left button to pan.
+                    View only: it does not change the saved result. The window can be maximised.
   grid checkbox  -- overlay a reference grid
   Save button    -- writes a full-resolution PNG next to the input, named with the exact
                     parameters used, and prints the equivalent ffmpeg filter string so the
@@ -198,10 +200,15 @@ class Calibrator:
         self.show_grid = tk.BooleanVar(value=True)
 
         self.img_label = tk.Label(root)
+        self.zoom, self.cx, self.cy = 1.0, 0.5, 0.5        # mouse-wheel zoom of the preview and its centre (0-1)
+        self.img_label.bind("<MouseWheel>", self.on_wheel)
+        self.img_label.bind("<ButtonPress-1>", self.on_drag_start)
+        self.img_label.bind("<B1-Motion>", self.on_drag)
         self.img_label.pack(side=tk.TOP, padx=8, pady=8)
 
         controls = tk.Frame(root)
         controls.pack(side=tk.TOP, fill=tk.X, padx=8, pady=4)
+        self.controls_frame = controls
 
         self._slider(controls, "k1 (barrel)", self.k1, -1.0, 0.5, 0)
         self._slider(controls, "k2", self.k2, -0.3, 0.3, 1)
@@ -236,24 +243,86 @@ class Calibrator:
         val_label = tk.Label(parent, textvariable=var, width=7)
         val_label.grid(row=row, column=2, sticky="w")
 
+    def on_resize(self, event):
+        """The window was resized or maximised: fit the preview to the room above the controls (debounced)."""
+        if event.widget is not self.root:
+            return
+        if getattr(self, "_resize_job", None):
+            self.root.after_cancel(self._resize_job)
+        self._resize_job = self.root.after(150, self.fit_preview)
+
+    def fit_preview(self):
+        self.root.update_idletasks()
+        h, w = self.full.shape[:2]
+        avail_w = max(400, self.root.winfo_width() - 24)
+        avail_h = max(250, self.root.winfo_height() - self.controls_frame.winfo_reqheight() - 32)
+        scale = min(avail_w / w, avail_h / h, 1.0)
+        size = (int(w * scale), int(h * scale))
+        if size != self.preview_src.shape[1::-1]:
+            self.preview_src = cv2.resize(self.full, size, interpolation=cv2.INTER_AREA)
+            self.update_preview()
+
+    def on_wheel(self, event):
+        """Mouse wheel = zoom the preview in/out around the pointer (1x to 8x); drag with the left button to pan."""
+        lw, lh = max(1, self.img_label.winfo_width()), max(1, self.img_label.winfo_height())
+        fx, fy = min(1.0, max(0.0, event.x / lw)), min(1.0, max(0.0, event.y / lh))
+        z0 = self.zoom
+        self.zoom = min(8.0, max(1.0, z0 * (1.25 if event.delta > 0 else 0.8)))
+        # keep the point under the pointer where it is
+        self.cx += (fx - 0.5) * (1 / z0 - 1 / self.zoom)
+        self.cy += (fy - 0.5) * (1 / z0 - 1 / self.zoom)
+        self.update_preview()
+
+    def on_drag_start(self, event):
+        self._drag = (event.x, event.y, self.cx, self.cy)
+
+    def on_drag(self, event):
+        if self.zoom <= 1.0 or not getattr(self, "_drag", None):
+            return
+        x0, y0, cx0, cy0 = self._drag
+        lw, lh = max(1, self.img_label.winfo_width()), max(1, self.img_label.winfo_height())
+        self.cx = cx0 - (event.x - x0) / lw / self.zoom
+        self.cy = cy0 - (event.y - y0) / lh / self.zoom
+        self.update_preview()
+
     def update_preview(self):
-        src = apply_tone(self.preview_src, self.shadow_lift.get(), self.brightness.get(), self.blacks.get())
+        h, w = self.full.shape[:2]
+        fit = self.preview_src.shape[1] / w                       # the scale that fits the window
+        eff = min(1.0, fit * self.zoom)                           # zoomed in: work from more of the real pixels
+        if eff > fit + 1e-6:
+            key = round(eff, 4)
+            if getattr(self, "_zsrc_key", None) != key:
+                self._zsrc = cv2.resize(self.full, (int(w * eff), int(h * eff)), interpolation=cv2.INTER_AREA); self._zsrc_key = key
+            base = self._zsrc
+        else:
+            base = self.preview_src; eff = fit
+        src = apply_tone(base, self.shadow_lift.get(), self.brightness.get(), self.blacks.get())
         out = apply_transform(src, self.k1.get(), self.k2.get(), self.angle.get())
         out = apply_crop(out, self.crop_top.get(), self.crop_right.get(),
                           self.crop_bottom.get(), self.crop_left.get(),
                           self.target_ratio, self.lock_ratio.get())
         if self.show_grid.get():
             out = draw_grid(out)
-        rgb = cv2.cvtColor(out, cv2.COLOR_BGR2RGB)
+        if self.zoom > 1.0:                                       # the window of the picture being looked at
+            oh, ow = out.shape[:2]; vw, vh = ow / self.zoom, oh / self.zoom
+            self.cx = min(1 - 0.5 / self.zoom, max(0.5 / self.zoom, self.cx)); self.cy = min(1 - 0.5 / self.zoom, max(0.5 / self.zoom, self.cy))
+            x0, y0 = int(self.cx * ow - vw / 2), int(self.cy * oh - vh / 2)
+            view = out[max(0, y0):max(0, y0) + int(vh), max(0, x0):max(0, x0) + int(vw)]
+            disp = (max(1, int(ow * fit / eff)), max(1, int(oh * fit / eff)))
+            out_show = cv2.resize(view, disp, interpolation=cv2.INTER_LINEAR if disp[0] > view.shape[1] else cv2.INTER_AREA)
+        else:
+            self.cx = self.cy = 0.5; out_show = out
+        rgb = cv2.cvtColor(out_show, cv2.COLOR_BGR2RGB)
         self.tkimg = ImageTk.PhotoImage(Image.fromarray(rgb))
         self.img_label.configure(image=self.tkimg)
+        out = out if eff == fit else cv2.resize(out, (max(1, int(out.shape[1] * fit / eff)), max(1, int(out.shape[0] * fit / eff))))
         ch, cw = out.shape[:2]
         self.status.configure(
             text=f"k1={self.k1.get():.3f}  k2={self.k2.get():.3f}  rotate={self.angle.get():.2f} deg  "
                  f"crop T/R/B/L={self.crop_top.get():.3f}/{self.crop_right.get():.3f}/"
                  f"{self.crop_bottom.get():.3f}/{self.crop_left.get():.3f}  "
                  f"shadows={self.shadow_lift.get():.2f}  brightness={self.brightness.get():.2f}  "
-                 f"blacks={self.blacks.get():.2f}  (preview output {cw}x{ch})"
+                 f"blacks={self.blacks.get():.2f}  (preview output {cw}x{ch})  zoom {self.zoom:.2f}x (wheel; drag to pan)"
         )
 
     def save(self):
@@ -303,7 +372,13 @@ def main():
                               "k1 k2 angle_deg crop_top crop_right crop_bottom crop_left")
         init_vals = tuple(float(a) for a in sys.argv[2:9])
     root = tk.Tk()
-    Calibrator(root, src_path, init_vals)
+    app = Calibrator(root, src_path, init_vals)
+    root.resizable(True, True)
+    try:
+        root.state("zoomed")                       # start maximised (Windows); the preview follows the window size
+    except tk.TclError:
+        pass
+    root.bind("<Configure>", app.on_resize)
     root.mainloop()
 
 

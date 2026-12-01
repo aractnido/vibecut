@@ -1263,6 +1263,25 @@ else preferred phone, else another fixed cam. Re-render only the songs that chan
 - **"Face not visible" is not "turned away"**: tight phone close-ups crop the head out entirely and
   read as a back view to a keypoint test. Require the head region in frame before calling a back view.
 
+## Lyric versions: one layer per song, and timing from what was sung (prototypes)
+
+Code: `prototypes/lyric-layers/` (working copies from one show, not wired into `scripts/`; its README lists every file
+and its state). Three lessons, each paid for with a rejected batch:
+
+- **One layer per song, per show.** A lyric design is its own file, written from an idea about that song: it may draw
+  an object, show six words, or show every line. A shared spec-driven engine plus one brief produced 14 videos that
+  differed only in font and colour ("take away the font and nothing is left"). Share only the plumbing with no taste
+  in it (word times, the free-space map, compositing, encoding); keep any effects engine as a toolbox a song may
+  borrow from.
+- **Notes are guidelines for that song, not rules for all.** Hardening what the band leader said about one song into
+  a requirement in a brief or in code is how the look-alike batch happened.
+- **Forced alignment times words; it does not decide what was sung.** A live singer repeats, skips, reorders and
+  shouts to the room. Use the karaoke/MIDI lines as the anchor and the transcript of the performance for what was
+  sung: anchor each line on its near match, re-anchor at the next near match when they stop agreeing, label voice
+  with no line (ad-lib, repeat, unclear), never force a line onto it, and run forced alignment last, inside an
+  anchored line's window (`prototypes/lyric-layers/anchor_align.py`). A validator that only asks "is there singing
+  here" passes anything inside a long chorus.
+
 ## Legacy path: the first show (one continuous camcorder master)
 
 Everything from here to the end documents the first show: a camcorder that recorded the whole concert, split per
