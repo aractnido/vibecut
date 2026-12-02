@@ -1,0 +1,8 @@
+{
+ "camera": "GoPro2",
+ "size": [3840, 2160],
+ "side": "left",
+ "margin": 20,
+ "edge": [[780, 990, 1340], [990, 1070, 1245], [1070, 1460, 1205], [1460, 2160, 1220, 1490]],
+ "note": "another camera's tripod in front of the left of the stage: camera body, head, pole, then the right leg slanting out to the floor"
+}
