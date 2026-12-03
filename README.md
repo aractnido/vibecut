@@ -17,7 +17,7 @@ who shot what, and it figures out the sync, the scoring, and the editing.
 
 ## What it does for you 🎛️
 
-One skill, six jobs. Each one stands on its own, so you can stop after the edit or go all the way to a show with
+One skill, seven jobs. Each one stands on its own, so you can stop after the edit or go all the way to a show with
 lyrics on screen.
 
 ### 1. Puts every clip on one timeline 🕰️
@@ -42,10 +42,28 @@ stems kept. For shows recorded on room mics there's the geometry of who arrives 
 `audio-engineer` agent that proposes the mix and the blind tests.
 
 ### 5. Puts the lyrics on stage ✍️
-Not captions. Words timed to what was actually sung, placed in the free space of each shot, and able to sit on a
-calibrated plane of the stage so they hold through zooms and cuts. Each song gets its own look.
+Not captions. Every song gets **its own design**, built from what the song is about, and the words act it out:
+chalk on a board, spray paint on a wall, a night sky that falls on "tonight", a heart that beats on the kick.
+- **Timed to what was really sung.** You tap each line as you hear it, a forced aligner finds every word inside
+  your tap, and a line you never tapped is simply not shown. Live ad-libs and skipped verses stop being a problem.
+- **Placed where there is room.** People are found in every frame, so words sit in the free space of the shot and
+  never on a face; narrow and vertical shots use their side bands.
+- **Part of the stage, not on top of it.** Text can live on a calibrated plane of the stage and stay there through
+  pushes, pans and cuts between cameras.
+- **Edited like lyrics, not transcribed.** A lyricist agent picks the words that carry the line; a researcher agent
+  reads the song first.
 
-### 6. Makes review cheap ✅
+### 6. Builds things that were never there 💡
+Want a string of Christmas lights hanging over the band, spelling the words as they are sung? It gets **ray traced
+in Blender** on your GPU (glass bulbs, cable, the light each bulb throws on the curtain behind it), rendered once
+as separate light passes, then mixed per frame so every bulb can blink on its own.
+- The same object sits in the same place in **every camera**, on planes measured from the stage itself.
+- Players, mic stands and speakers pass **in front** of it: people are segmented per frame, fixed things once.
+- It takes the room's light: the colour of the real fixtures above it, the folds of the curtain it hangs on.
+- It moves with the camera, down to the **sub-pixel shake** of an action cam hanging next to the PA.
+- The picture can go somewhere else entirely for a solo (a cold tone, ash drifting in the stage light) and come back.
+
+### 7. Makes review cheap ✅
 Every shot is rendered once into a fragment cache. Say "not that camera here" and only that shot is re-encoded.
 Edit statistics tell you how the cameras and the players shared the screen.
 
