@@ -1286,7 +1286,7 @@ and its state). Three lessons, each paid for with a rejected batch:
 
 One show (23 songs, with and without lyrics) took more than a week of the band leader's review, mostly for the same
 mistakes repeated song after song. The full list and the tools that now prevent them are in
-`prototypes/review-round/README.md` (prototypes: throw-away code that worked once). In short:
+`prototypes/review-round/README.md` (prototypes: throw-away code that worked once). The whole working set of that show at wrap-up, with the later lessons (composited objects that float, checking frames by counting, publishing bookkeeping): `prototypes/show-wrap-up/README.md`. In short:
 1. **Never cut while words are on screen.** A line stays until the voice ends (vocal envelope) plus reading time; cuts
    go in the gaps between lines; an animation finishes in its shot; a line that must cross a cut carries over formed,
    never rebuilt. Run `qa_cuts_vs_lines.py` after every cut or timing change.

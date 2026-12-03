@@ -1,0 +1,11 @@
+G1["keys"] = 2240
+for t in (141.27, 156.92): FIX[(t, "GoPro2", "guitar")] = 1930
+FIX[(31.79, "GoPro2", "bass")] = 2320
+FIX[(25.92, "GoPro2", "bass")] = 2300
+FIX[(88.58, "GoPro2", "bass")] = 2200
+FIX[(221.37, "GoPro2", "drums")] = 1830
+FIX[(153.03, "GoPro2", "guitar")] = 1990
+FIX[(131.51, "GoPro2", "guitar")] = 1840
+FIX[(221.37, "GoPro1", "bass")] = 2450
+FIX[(221.37, "GoPro1", "drums")] = 2900
+FIX[(221.37, "GoPro2", "guitar")] = 1700
