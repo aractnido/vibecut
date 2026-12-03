@@ -15,6 +15,40 @@ This is an agentic skill. `SKILL.md` holds the agent's instructions, written for
 read and drive the scripts in `scripts/`. 🤖 You bring the raw footage and tell the agent roughly
 who shot what, and it figures out the sync, the scoring, and the editing.
 
+## What it does for you 🎛️
+
+One skill, six jobs. Each one stands on its own, so you can stop after the edit or go all the way to a show with
+lyrics on screen.
+
+### 1. Puts every clip on one timeline 🕰️
+Nobody's clock agrees, so the clocks are ignored. Every clip is placed by its **audio**, cross-correlated against
+the one camera that covers the song, with the false matches that a repeated chorus invites caught and thrown out.
+Works with a continuous camcorder master, and with no master at all.
+
+### 2. Cleans up each camera 🧼
+Lens and roll correction for action cams, shake detection and stabilization for phones, phone HDR brought down to
+SDR, and cameras matched to each other **per stage light**, so a cut from the camcorder to a phone doesn't change
+the colour of the room.
+
+### 3. Directs the edit 🎬
+It scores every camera, shot by shot: who's moving, who's in frame, how good the picture is, what the song is doing.
+Then it cuts **on the beat and on the phrase**, gives every camera its moment, and doesn't ping-pong. Fixed cameras
+get slow virtual pushes; vertical phone clips get a band zoom that follows the players. A `director` agent can take a
+song's dynamics and write the plan shot by shot.
+
+### 4. Builds the sound 🎚️
+A soundtrack from the audio sources **you** prefer (often not the cameras you prefer to watch), with per-camera
+stems kept. For shows recorded on room mics there's the geometry of who arrives when at each mic, and an
+`audio-engineer` agent that proposes the mix and the blind tests.
+
+### 5. Puts the lyrics on stage ✍️
+Not captions. Words timed to what was actually sung, placed in the free space of each shot, and able to sit on a
+calibrated plane of the stage so they hold through zooms and cuts. Each song gets its own look.
+
+### 6. Makes review cheap ✅
+Every shot is rendered once into a fragment cache. Say "not that camera here" and only that shot is re-encoded.
+Edit statistics tell you how the cameras and the players shared the screen.
+
 ## Why this is hard 🧩
 
 Every camera's clock is wrong in a different way. Phone clocks drift and reset, action-cam clocks
@@ -67,25 +101,13 @@ Scripts read `show.json` from the folder named by `VIBECUT_SHOW_ROOT`, or from t
 `VIVECUT_SHOW_ROOT` is still accepted). A show with one continuous camcorder master uses the same pipeline, with
 the camcorder as the anchor; the original master-camera scripts are kept and documented as the legacy path.
 
-`SKILL.md` also documents a cinematic renderer and designed lyric visuals. Those are **method only**: the design
-and the lessons are there, the code is not in this repo. `SKILL.md` starts with a table of what ships.
-
-## Prototypes and lessons 🧪
-
-`prototypes/` holds working code from real shows, copied as it ran and scrubbed of the show. It is throw-away code
-that worked once: read it for how a problem was solved, do not run it unchanged. Each folder's README is the part
-that lasts, a list of the mistakes that cost the most review time and what now prevents them:
-
-- `prototypes/lyric-layers/`: one lyric design per song, anchor-based lyric timing.
-- `prototypes/review-round/`: a week of review rounds. Never cut while words are on screen, keep words off people,
-  time every line from the singer, one timeline, checks instead of memory.
-- `prototypes/show-wrap-up/`: the whole working set of one show. Why a composited object "floats" (the camera itself
-  shakes, real fixtures move behind it, eye-fitted planes), checking frames by counting instead of seeking, knowing
-  which code draws the published video, and the bookkeeping of publishing.
+Not everything above ships as a finished tool. `SKILL.md` starts with a table of what is runnable in `scripts/` and
+what is described as method; `prototypes/` holds working code from real shows (per-song lyric layers, review and
+publishing tools) to read and adapt.
 
 ## Status
 
 Proven end-to-end on two real shows: a 22-song, 5-camera show with a camcorder master, and a
 25-song show with no master at all (two fixed action cams + two phones, one of them vertical).
-A third show (23 songs, a mirrorless camera, two action cams and three phones) added the per-song lyric
-layers, the review tools and the lessons under `prototypes/`.
+A third show (23 songs, a mirrorless camera, two action cams and three phones) added a lyric layer per song
+and objects composited onto the stage.
