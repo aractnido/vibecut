@@ -1282,6 +1282,23 @@ and its state). Three lessons, each paid for with a rejected batch:
   anchored line's window (`prototypes/lyric-layers/anchor_align.py`). A validator that only asks "is there singing
   here" passes anything inside a long chorus.
 
+## Review rounds: the mistakes that cost a week (read before any cut or lyric work)
+
+One show (23 songs, with and without lyrics) took more than a week of the band leader's review, mostly for the same
+mistakes repeated song after song. The full list and the tools that now prevent them are in
+`prototypes/review-round/README.md` (prototypes: throw-away code that worked once). In short:
+1. **Never cut while words are on screen.** A line stays until the voice ends (vocal envelope) plus reading time; cuts
+   go in the gaps between lines; an animation finishes in its shot; a line that must cross a cut carries over formed,
+   never rebuilt. Run `qa_cuts_vs_lines.py` after every cut or timing change.
+2. **Never put words on people.** People map over the line's whole time on screen; side bands on narrow shots first.
+3. **Timing:** forced alignment on every line with both vocal stems agreeing; human taps are the baseline when they
+   exist; layers build their blocks from the timing file, not by hand per shot.
+4. **One timeline convention** (video vs song time with `start_at`), **lines matched by text, not index.**
+5. **Checks, not memory,** for what was already ruled out: obstructions, unflattering angles, focus, duplicates.
+6. **Concepts from the song and the room** (real light, stage plane, real crowd), small lyrics, no props or clip-art.
+7. **Bookkeeping:** move metadata with the video; join full shows on raw streams with exact timestamps.
+8. **Run lean:** one GPU job at a time checked right before launch, at most 3 agents, scripts before agents for QA.
+
 ## A fixed camera with something in its way: trace the obstruction, fit framings against it
 
 When a static camera has an obstruction in view (another camera's tripod, a speaker stack, a pillar), shots that show it
