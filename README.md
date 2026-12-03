@@ -70,7 +70,22 @@ the camcorder as the anchor; the original master-camera scripts are kept and doc
 `SKILL.md` also documents a cinematic renderer and designed lyric visuals. Those are **method only**: the design
 and the lessons are there, the code is not in this repo. `SKILL.md` starts with a table of what ships.
 
+## Prototypes and lessons 🧪
+
+`prototypes/` holds working code from real shows, copied as it ran and scrubbed of the show. It is throw-away code
+that worked once: read it for how a problem was solved, do not run it unchanged. Each folder's README is the part
+that lasts, a list of the mistakes that cost the most review time and what now prevents them:
+
+- `prototypes/lyric-layers/`: one lyric design per song, anchor-based lyric timing.
+- `prototypes/review-round/`: a week of review rounds. Never cut while words are on screen, keep words off people,
+  time every line from the singer, one timeline, checks instead of memory.
+- `prototypes/show-wrap-up/`: the whole working set of one show. Why a composited object "floats" (the camera itself
+  shakes, real fixtures move behind it, eye-fitted planes), checking frames by counting instead of seeking, knowing
+  which code draws the published video, and the bookkeeping of publishing.
+
 ## Status
 
 Proven end-to-end on two real shows: a 22-song, 5-camera show with a camcorder master, and a
 25-song show with no master at all (two fixed action cams + two phones, one of them vertical).
+A third show (23 songs, a mirrorless camera, two action cams and three phones) added the per-song lyric
+layers, the review tools and the lessons under `prototypes/`.
