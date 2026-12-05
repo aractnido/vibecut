@@ -2,7 +2,7 @@
 
 Every script written for one multicam show (23 songs, two versions each, two full shows), copied as it ran and scrubbed
 of the show: paths are `$VIBECUT_SHOW_ROOT`, `$VIBECUT_ARCHIVE`, `$VIBECUT_STAGING`, `$GPU_PYTHON`; phones are `Phone1..3`;
-people are roles (guitar, keys, bass, drums); runs of lyric text are cut to their first words. 632 files.
+people are roles (guitar, keys, bass, drums); runs of lyric text are cut to their first words. 644 files.
 These are **prototypes: throw-away code that worked once**. Read them for how a problem was solved; do not run them
 on a new show unchanged. Backups of a script (`.pre-*`, `.old*`, `.cutN`) were versions, not scripts, and are left out.
 
@@ -57,3 +57,30 @@ indexes instead of asking for a re-tap, and mark any tap the machine placed.
 - A full show is a join of published files: confirm every part by SHA-1, not by size and name.
 - When the reviewer is typing while work runs, compare the queue time of a short follow-up with the time of the last
   reply before treating it as a new request; and after the "ready" sound, send the message at once.
+
+### 7. Stats are numbers; check what they were computed from
+- A song's stats row said one camera led the edit. It had been computed from an older plan (135 shots), not from the published cut
+  (132 shots). Before sharing a number, match the plan it came from against the published file's own shot list
+  (`setup/edit_stats_show.py` now reads the published plan).
+- A stats page is tables. The band leader removed, in order, the "why" paragraph, the rules, the sources and the legends:
+  "we are just sharing stats". Explanations belong in the notes, not on the page that gets shared.
+
+### 8. A thumbnail is a search problem first
+- "All four faces in a square" was found with the pose tracks, not by scrubbing video: frames where four people on stage show
+  nose and both eyes and fit one square (`setup/thumb_find.py`, `thumb_sheet.py`, `thumb_around.py` for the frames around a pick).
+- The same search proved a negative (`setup/thumb_clear.py`): no clear square with all four existed from the front camera, because
+  the four only fit when one player walks forward, and then someone stands in front. Say that, then design around it: the title
+  block went where the obstruction was.
+- Ask where the picture is shown before choosing its shape. A square was asked for; the player and the car both show 16:9, and the
+  player's controls cover the bottom, so the published one is 16:9 with the title at the top (`setup/thumb_make_169.py`).
+  A second version of a video gets the same picture plus a tag (`setup/thumb_tag.py`), so the pair still reads as a pair.
+
+### 9. A rejected trial, kept as one
+`setup/supercut_pick.py`, `supercut_sheet.py` and `supercut_ig.py` built a one-minute vertical reel (hooks ranked by loudness,
+pose movement and crowd, 9:16 windows cut from the camera sources, cuts on bar lines). The band leader rejected the result
+outright. The tools ran; the cut was not good. Do not reuse the pick as it is: ask what was wrong first.
+
+### 10. Close a show by copying what cannot be rebuilt
+`setup/archive_keep.py`: one list of (source, destination), a dry run that prints counts, sizes and what would be replaced, then
+copies checked by SHA-1, a manifest and a restore script. Two destinations: what the next show reuses, and this show's record.
+Rebuildable data (renders, caches, ray-traced passes) stays out and the README says so.
