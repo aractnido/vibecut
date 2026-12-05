@@ -1,6 +1,6 @@
 """Edit statistics for the venue (2026-10-10), both published versions, like another show's STATS (Production-Staging
 scripts edit_stats_dump.py / edit_stats_html.py), plus band-member screen time per song ("so egos don't get destroyed").
-Shot lists: director plans (_derived/check/director/NN-plan.json; 03 = plan v4 = published cut 9; 15 = plan v5b = cut 15),
+Shot lists: director plans (_derived/check/director/NN-plan.json; 03 = plan v4 = published cut 9; 15 = 15-plan.json, the published 132 shots),
 the old cine-3 sidecars for 01, 02, 09, 12 (the published cuts, matched by file size / length). Durations: frames of the
 local copies of the published files (fullshow.json part lists). Nothing is read from The archive.
 Roles only (guitar, keys, bass, drums) in code and output.
@@ -19,7 +19,7 @@ ALL4 = set(ROLES)
 SRC = {n: ("plan", os.path.join(DIR, f"{n}-plan.json")) for n in SONGS}
 SRC["03"] = ("plan", os.path.join(DIR, "03-plan.v7.json"))          # published 12-03 = plan v7 (v5 + the bass off GoPro1 at his mic)
 SRC["13"] = ("plan", os.path.join(DIR, "13-plan.cut3c.json"))       # published 12-03: cut 3 (no-lyrics: same shots with camera moves on GoPro1; lyrics: GoPro1 locked off)
-SRC["15"] = ("plan", os.path.join(DIR, "15-plan.v5b.json"))         # published cut 15 = plan v5b + look 13c
+SRC["15"] = ("plan", os.path.join(DIR, "15-plan.json"))             # published = this plan (132 shots: v5b rebuilt 11-30 for the GoPro1 calibration); checked 12-04 against the published shot list
 OLDNL = {"02": r"ReviewCine-nolyrics\old\02-Hit Me With Your Best Shot (20261126-204035).mp4.json",
          "09": r"ReviewCine\09-Sweet Caroline.mp4.json",
          "12": r"ReviewCine-nolyrics\12-Rock you like a Hurricane.mp4.json"}
@@ -30,7 +30,7 @@ SRC_NOTE = {
     "02": "cine-3 sidecar of the render whose size equals the published 10-bit file (no lyrics); lyrics: last 11-27 revision",
     "09": "cine-3 sidecar of the Phone1-clips cut (11-27; the no-lyrics file has no sidecar of its own, same cut and length)",
     "12": "cine-3 sidecar next to the published render (old cut, title replaced by a plate); not the 108-shot director draft",
-    "03": "director plan v5 (v4 + the GoPro2 tripod rule; the 12-02 redo)", "01": "plan of the 12-02 redo (setup/plan_01_redo.py)", "13": "cut 3, 12-03 (54 shots)", "15": "plan v5b (published cut 15)"}
+    "03": "director plan v5 (v4 + the GoPro2 tripod rule; the 12-02 redo)", "01": "plan of the 12-02 redo (setup/plan_01_redo.py)", "13": "cut 3, 12-03 (54 shots)", "15": "published plan (132 shots, 11-30)"}
 # old cine-3 cuts carry no subjects: members per shot read off one frame of each phone/vertical/split shot
 # (index: (featured, in frame)); every other shot is a fixed-camera wide of the stage = all four in frame.
 OLD_ROLES = {
@@ -341,21 +341,22 @@ def main():
                 m[ro] = f"{r[ro + '_feat_pct']:.0f}{' •' if r['feat_leader'] == ro and r[ro + '_feat_s'] > 0 else ''}"
                 m[ro + "_i"] = f"{r[ro + '_inframe_pct']:.0f}"
             mrows.append(m)
-        md.append(table(mrows, ["song", "title"] + ROLES + [ro + "_i" for ro in ROLES] + ["lead"],
-                        ["#", "Song"] + [f"{ro} feat %" for ro in ROLES] + [f"{ro} in frame %" for ro in ROLES] + ["Who leads (plans, band leader)"]))
-        md += ["", "### Why the balance looks like this", "", balance_note(rows, feat, infr, T, low), "",
-               "### Rules used", ""] + [f"- {x}" for x in RULES]
+        md.append(table(mrows, ["song", "title"] + ROLES + [ro + "_i" for ro in ROLES],
+                        ["#", "Song"] + [f"{ro} feat %" for ro in ROLES] + [f"{ro} in frame %" for ro in ROLES]))
+        md += ["",                                             # "Why the balance looks like this" removed (band leader 12-04)
+               ]                                           # "Rules used" removed too (band leader 12-04: "we are just sharing stats")
         if lyrics:
             md += ["", "## Lyrics", "",
                    table(rows, ["song", "title", "concept", "timing_source", "lyric_lines", "lines_confirmed", "engine"],
                          ["#", "Song", "Concept", "Timing", "Lines", "Confirmed", "Engine"]),
                    "", "'Timing' is the source of metadata/timing/NN.json (taps = the band leader's taps, machine = forced "
                    "alignment, confirmed lines only are drawn); 01, 02, 09 count their design's annotation lines."]
-        md += ["", "## Sources and notes", ""] + [f"- {r['song']}: {r.get('source_note', r['shot_source'])}" for r in rows if r.get("source_note")]
-        md += [f"- {x}" for x in notes]
-        md += ["- Durations are the frame counts of the local copies of the published files (30 fps).",
-               "- Every field is in `stats.csv` (first rows: the full show)."]
-        open(os.path.join(out, "STATS.md"), "w", encoding="utf-8").write("\n".join(md) + "\n")
+        # removed 12-04 (band leader: sources are not stats)  #         md += ["", "## Sources and notes", ""] + [f"- {r['song']}: {r.get('source_note', r['shot_source'])}" for r in rows if r.get("source_note")]
+        # removed 12-04 (band leader: sources are not stats)  #         md += [f"- {x}" for x in notes]
+        # removed 12-04 (band leader: sources are not stats)  #         md += ["- Durations are the frame counts of the local copies of the published files (30 fps).",
+        # removed 12-04 (band leader: sources are not stats)  #                "- Every field is in `stats.csv` (first rows: the full show)."]
+        md = [re.sub(r" \((within|median of|03 and|\d+\.\d s incl)[^)]*\)", "", l) for l in "\n".join(md).split("\n") if l.startswith(("#", "|", "- **")) or not l.strip()]      # stats only (band leader 12-04): headings, tables, whole-show numbers; no prose
+        open(os.path.join(out, "STATS.md"), "w", encoding="utf-8").write(re.sub(r"\n{3,}", "\n\n", "\n".join(md)) + "\n")
         write_html(out, sub, rows, full_rows, T, cuts, nshots, cam, feat, infr, lead_count, phrase_pct, low, lyrics)
         print(sub, f"{T / 60:.1f} min", nshots, "shots", f"{cuts / (T / 60):.2f}/min",
               {k: round(v, 1) for k, v in cam.items()}, {ro: (round(feat[ro] / T * 100, 1), round(infr[ro] / T * 100, 1)) for ro in ROLES})
@@ -473,9 +474,9 @@ def write_html(out, sub, rows, full_rows, T, cuts, nshots, cam, feat, infr, lead
                    f'<span class="in s{i}" style="width:{ip:.1f}%"></span><span class="ft s{i}" style="width:{fp:.1f}%"></span></div>'
                    f'<div class="num">{fp:.0f} %<small> · in frame {ip:.0f} %</small></div></div>')
     # members per song
-    th = ('<tr class="grp"><th></th><th></th><th colspan="4">Featured %</th><th colspan="4">In frame %</th><th></th></tr><tr>'
+    th = ('<tr class="grp"><th></th><th></th><th colspan="4">Featured %</th><th colspan="4">In frame %</th></tr><tr>'
           "<th>#</th><th>Song</th>" + "".join(f"<th>{ro}</th>" for ro in ROLES) +
-          "".join(f"<th>{ro}</th>" for ro in ROLES) + "<th>Who leads (plans, band leader)</th></tr>")
+          "".join(f"<th>{ro}</th>" for ro in ROLES) + "</tr>")
     tb = []
     for r in rows:
         cells = []
@@ -484,7 +485,7 @@ def write_html(out, sub, rows, full_rows, T, cuts, nshots, cam, feat, infr, lead
             cells.append(f'<td><span class="cell"><span class="{c}">{v:.0f}</span><span class="mini" data-tip="{E(r["title"])} · {ro} featured {v:.1f} % ({r[ro + "_feat_s"]:.0f} s)">'
                          f'<b class="s{i}" style="width:{min(100, v):.0f}%"></b></span></span></td>')
         cells += [f"<td>{r[ro + '_inframe_pct']:.0f}</td>" for ro in ROLES]
-        tb.append(f"<tr><td>{r['song']}</td><td>{E(r['title'])}</td>{''.join(cells)}<td class='l'>{E(r['lead'])}</td></tr>")
+        tb.append(f"<tr><td>{r['song']}</td><td>{E(r['title'])}</td>{''.join(cells)}</tr>")
     member_table = f'<div class="wrap"><table class="sort"><thead>{th}</thead><tbody>{"".join(tb)}</tbody></table></div>'
     cols = [("song", "#"), ("title", "Song"), ("length_s", "Length s"), ("shots", "Shots"), ("cuts_per_min", "Cuts/min"),
             ("shot_median_s", "Median shot s"), ("shot_min_s", "Min s"), ("shot_max_s", "Max s"), ("longest_on", "Longest on"),
@@ -510,14 +511,15 @@ def write_html(out, sub, rows, full_rows, T, cuts, nshots, cam, feat, infr, lead
            f'{"".join(mem)}<p class="note">Songs where each member is the most featured: '
            + ", ".join(f"{ro} {lead_count[ro]}" for ro in ROLES) +
            f'</p><h3>Per song</h3>{member_table}<p class="note">The dot marks the song\'s most-featured member. Click a column to sort.</p>'
-           f'<h3>Why the balance looks like this</h3><p>{E(balance_note(rows, feat, infr, T, low))}</p>'
-           f'<h3>Rules used</h3><ul class="rules">{"".join(f"<li>{E(x)}</li>" for x in RULES)}</ul>'
+           ""                                            # "Why the balance looks like this" removed (band leader 12-04)
+           ""                                            # "Rules used" removed (band leader 12-04)
            f'<h2>Camera time per song</h2><div class="legend">{leg}</div>{"".join(bars)}'
            f'<h2>Per song</h2>{htable(rows, cols)}{lyr}<h2>Full show</h2>{full}'
            '<p class="note">Cuts on phrase: within 0.15 s of a 4-bar phrase start (song map). 9:16 = vertical slices, 4:3 = '
            'single-player slices, splits = split screens (their time is shared between the panels\' cameras), phone zooms = the '
            'older pipeline\'s band zoom on a phone clip. Every field is also in stats.csv.</p>'
            f'</main><div id="tip"></div><script>{JS}</script></body></html>')
+    doc = re.sub(r'<p(?! class="sub")[^>]*>(?!Songs where each member is the most featured).*?</p>', "", doc, flags=re.S)      # stats only (band leader 12-04): no prose paragraphs
     open(os.path.join(out, "STATS.html"), "w", encoding="utf-8").write(doc)
 
 
